@@ -4,28 +4,46 @@ const path = require('path')
 
 const { executarQueryNeon } = require('./script_db_quantum')
 
-// Arquivos estáticos do site
+
+// ==========================================
+// 1. CONFIGURAÇÃO DOS ARQUIVOS DO SITE
+// ==========================================
+
+// Relaciona cada endereço ao seu arquivo.
+// Exemplo: quando alguém acessar "/", envia index.html.
+
 const arquivos = {
     '/': {
-        arquivo: 'index.html',
-        tipo: 'text/html; charset=utf-8'
+        nome: 'index.html',
+        tipo: 'text/html'
     },
+
     '/index.html': {
-        arquivo: 'index.html',
-        tipo: 'text/html; charset=utf-8'
+        nome: 'index.html',
+        tipo: 'text/html'
     },
+
     '/app.js': {
-        arquivo: 'app.js',
-        tipo: 'text/javascript; charset=utf-8'
+        nome: 'app.js',
+        tipo: 'text/javascript'
     },
+
     '/style.css': {
-        arquivo: 'style.css',
-        tipo: 'text/css; charset=utf-8'
+        nome: 'style.css',
+        tipo: 'text/css'
     }
 }
 
-// Envia respostas em JSON
+
+// ==========================================
+// 2. FUNÇÃO PARA ENVIAR RESPOSTAS JSON
+// ==========================================
+
+// Todas as respostas da API serão enviadas em JSON.
+// O primeiro parâmetro indica o código HTTP.
+
 function responderJSON(res, status, dados) {
+
     res.writeHead(status, {
         'Content-Type': 'application/json; charset=utf-8'
     })
@@ -33,148 +51,199 @@ function responderJSON(res, status, dados) {
     res.end(JSON.stringify(dados))
 }
 
-// Lê o corpo da requisição
-function lerCorpo(req) {
 
-    // Aproveita o corpo já processado, caso a Vercel o disponibilize
-    if (req.body !== undefined) {
-        try {
-            if (typeof req.body === 'string') {
-                return Promise.resolve(
-                    JSON.parse(req.body || '{}')
-                )
-            }
+// ==========================================
+// 3. FUNÇÃO PARA LER OS DADOS ENVIADOS
+// ==========================================
 
-            if (typeof req.body === 'object' && req.body !== null) {
-                return Promise.resolve(req.body)
-            }
-        } catch (erro) {
-            return Promise.reject(erro)
+// Quando o navegador envia um POST ou PUT,
+// precisamos ler os dados do corpo da requisição.
+
+async function lerCorpo(req) {
+
+    // A Vercel pode já ter interpretado o JSON.
+    if (req.body !== undefined && req.body !== null) {
+
+        if (Buffer.isBuffer(req.body)) {
+            return JSON.parse(req.body.toString() || '{}')
+        }
+
+        if (typeof req.body === 'string') {
+            return JSON.parse(req.body || '{}')
+        }
+
+        if (typeof req.body === 'object') {
+            return req.body
         }
     }
 
-    // Lê o corpo diretamente do fluxo da requisição
+    // Caso os dados ainda não tenham sido interpretados,
+    // vamos ler o conteúdo da requisição manualmente.
+
     return new Promise((resolve, reject) => {
 
         let corpo = ''
 
-        req.on('data', pedaco => {
-            corpo += pedaco
+        req.on('data', (parte) => {
+            corpo += parte
         })
 
         req.on('end', () => {
+
             try {
                 resolve(JSON.parse(corpo || '{}'))
             } catch (erro) {
                 reject(erro)
             }
+
         })
 
         req.on('error', reject)
+
     })
 }
 
-// Handler da Vercel
-module.exports = async (req, res) => {
+
+// ==========================================
+// 4. FUNÇÃO PRINCIPAL DO SERVIDOR
+// ==========================================
+
+async function gerenciarRequisicao(req, res) {
 
     try {
 
-        const pathname = new URL(
-            req.url,
-            'http://localhost'
-        ).pathname
+        // Pega somente o caminho da URL.
+        // Exemplo: /api/categorias/5
 
-        // =====================================
-        // GET /api/categorias
-        // Listar categorias
-        // =====================================
+        const url = new URL(req.url, 'http://localhost')
 
-        if (
-            pathname === '/api/categorias' &&
-            req.method === 'GET'
-        ) {
+        const caminho = url.pathname
 
-            const linhas = await executarQueryNeon(
+        const metodo = req.method
+
+
+        console.log('Método:', metodo)
+        console.log('Caminho:', caminho)
+
+
+        // ==================================
+        // GET - LISTAR CATEGORIAS
+        // ==================================
+
+        if (caminho === '/api/categorias' && metodo === 'GET') {
+
+            // Busca todas as categorias no banco.
+
+            const categorias = await executarQueryNeon(
                 'SELECT * FROM categoria ORDER BY id_categoria'
             )
 
-            if (linhas === null) {
+            // Verifica se aconteceu algum erro.
+
+            if (categorias === null) {
+
                 return responderJSON(res, 500, {
-                    erro: 'Falha ao consultar o banco'
+                    erro: 'Erro ao consultar as categorias'
                 })
+
             }
 
-            return responderJSON(res, 200, linhas)
+            // Devolve as categorias para o navegador.
+
+            return responderJSON(res, 200, categorias)
+
         }
 
-        // =====================================
-        // POST /api/categorias
-        // Cadastrar categoria
-        // =====================================
 
-        if (
-            pathname === '/api/categorias' &&
-            req.method === 'POST'
-        ) {
+        // ==================================
+        // POST - CADASTRAR CATEGORIA
+        // ==================================
+
+        if (caminho === '/api/categorias' && metodo === 'POST') {
 
             let corpo
+
+            // Tenta receber os dados enviados pelo navegador.
 
             try {
                 corpo = await lerCorpo(req)
             } catch {
                 return responderJSON(res, 400, {
-                    erro: 'JSON inválido'
+                    erro: 'Dados enviados inválidos'
                 })
             }
+
+            // Pega a descrição enviada pelo usuário.
 
             const descricao = typeof corpo.descricao === 'string'
                 ? corpo.descricao.trim()
                 : ''
 
+            // Impede o cadastro de uma descrição vazia.
+
             if (!descricao) {
+
                 return responderJSON(res, 400, {
-                    erro: 'Informe a descrição'
+                    erro: 'Informe a descrição da categoria'
                 })
+
             }
 
-            const linhas = await executarQueryNeon(
+            // Insere a categoria no banco de dados.
+
+            const resultado = await executarQueryNeon(
                 'INSERT INTO categoria (descricao) VALUES ($1) RETURNING *',
                 [descricao]
             )
 
-            if (linhas === null) {
+            if (resultado === null) {
+
                 return responderJSON(res, 500, {
-                    erro: 'Falha ao inserir no banco'
+                    erro: 'Erro ao cadastrar categoria'
                 })
+
             }
 
-            return responderJSON(res, 201, linhas[0])
+            // 201 significa que um registro foi criado.
+
+            return responderJSON(res, 201, resultado[0])
+
         }
 
-        // Identifica rotas que possuem ID
-        // Exemplo: /api/categorias/1
 
-        const rotaCategoria = pathname.match(
+        // ==================================
+        // IDENTIFICAR ROTAS COM ID
+        // ==================================
+
+        // Exemplo:
+        // /api/categorias/5
+        //
+        // O número 5 representa o ID da categoria.
+
+        const rotaComId = caminho.match(
             /^\/api\/categorias\/([^/]+)$/
         )
 
-        if (rotaCategoria) {
+        if (rotaComId) {
 
-            const id = Number(rotaCategoria[1])
+            const id = Number(rotaComId[1])
 
-            // Valida o ID recebido
-            if (!Number.isInteger(id) || id <= 0) {
+            // Verifica se o ID é um número inteiro positivo.
+
+            if (!Number.isSafeInteger(id) || id <= 0) {
+
                 return responderJSON(res, 400, {
                     erro: 'ID inválido'
                 })
+
             }
 
-            // =====================================
-            // PUT /api/categorias/:id
-            // Editar categoria
-            // =====================================
 
-            if (req.method === 'PUT') {
+            // ==================================
+            // PUT - EDITAR CATEGORIA
+            // ==================================
+
+            if (metodo === 'PUT') {
 
                 let corpo
 
@@ -182,7 +251,7 @@ module.exports = async (req, res) => {
                     corpo = await lerCorpo(req)
                 } catch {
                     return responderJSON(res, 400, {
-                        erro: 'JSON inválido'
+                        erro: 'Dados enviados inválidos'
                     })
                 }
 
@@ -191,117 +260,203 @@ module.exports = async (req, res) => {
                     : ''
 
                 if (!descricao) {
+
                     return responderJSON(res, 400, {
                         erro: 'Informe a descrição'
                     })
+
                 }
 
-                const linhas = await executarQueryNeon(
+                // Atualiza a categoria que possui o ID informado.
+
+                const resultado = await executarQueryNeon(
                     'UPDATE categoria SET descricao = $1 WHERE id_categoria = $2 RETURNING *',
                     [descricao, id]
                 )
 
-                if (linhas === null) {
+                if (resultado === null) {
+
                     return responderJSON(res, 500, {
-                        erro: 'Falha ao atualizar no banco'
+                        erro: 'Erro ao editar categoria'
                     })
+
                 }
 
-                if (linhas.length === 0) {
+                // Se não encontrou nenhuma categoria com esse ID.
+
+                if (resultado.length === 0) {
+
                     return responderJSON(res, 404, {
                         erro: 'Categoria não encontrada'
                     })
+
                 }
 
-                return responderJSON(res, 200, linhas[0])
+                return responderJSON(res, 200, resultado[0])
+
             }
 
-            // =====================================
-            // DELETE /api/categorias/:id
-            // Excluir categoria
-            // =====================================
 
-            if (req.method === 'DELETE') {
+            // ==================================
+            // DELETE - EXCLUIR CATEGORIA
+            // ==================================
 
-                const linhas = await executarQueryNeon(
+            if (metodo === 'DELETE') {
+
+                // Remove a categoria pelo ID.
+
+                const resultado = await executarQueryNeon(
                     'DELETE FROM categoria WHERE id_categoria = $1 RETURNING *',
                     [id]
                 )
 
-                if (linhas === null) {
+                if (resultado === null) {
+
                     return responderJSON(res, 500, {
-                        erro: 'Falha ao excluir do banco'
+                        erro: 'Erro ao excluir categoria'
                     })
+
                 }
 
-                if (linhas.length === 0) {
+                if (resultado.length === 0) {
+
                     return responderJSON(res, 404, {
                         erro: 'Categoria não encontrada'
                     })
+
                 }
 
                 return responderJSON(res, 200, {
-                    mensagem: 'Categoria excluída com sucesso',
-                    categoria: linhas[0]
+                    mensagem: 'Categoria excluída com sucesso'
                 })
+
             }
+
+
+            // A rota existe, mas o método não é permitido.
 
             return responderJSON(res, 405, {
                 erro: 'Método não permitido'
             })
+
         }
 
-        // =====================================
-        // Arquivos estáticos
-        // HTML, CSS e JavaScript
-        // =====================================
 
-        if (req.method === 'GET') {
+        // ==================================
+        // ROTA DA API NÃO ENCONTRADA
+        // ==================================
 
-            const rota = arquivos[pathname]
+        if (caminho.startsWith('/api/')) {
 
-            if (rota) {
+            return responderJSON(res, 404, {
+                erro: 'Rota da API não encontrada'
+            })
+
+        }
+
+
+        // ==================================
+        // ENVIAR ARQUIVOS DO SITE
+        // ==================================
+
+        if (metodo === 'GET') {
+
+            const arquivo = arquivos[caminho]
+
+            if (arquivo) {
+
+                // Monta o caminho completo do arquivo.
 
                 const caminhoArquivo = path.join(
                     __dirname,
-                    rota.arquivo
+                    arquivo.nome
                 )
 
-                if (fs.existsSync(caminhoArquivo)) {
+                // Verifica se o arquivo realmente existe.
 
-                    const conteudo = fs.readFileSync(caminhoArquivo)
+                if (!fs.existsSync(caminhoArquivo)) {
 
-                    res.writeHead(200, {
-                        'Content-Type': rota.tipo
+                    return responderJSON(res, 404, {
+                        erro: 'Arquivo não encontrado'
                     })
 
-                    return res.end(conteudo)
                 }
+
+                // Lê o conteúdo do arquivo.
+
+                const conteudo = fs.readFileSync(caminhoArquivo)
+
+                // Envia o arquivo para o navegador.
+
+                res.writeHead(200, {
+                    'Content-Type': `${arquivo.tipo}; charset=utf-8`
+                })
+
+                return res.end(conteudo)
+
             }
+
         }
 
-        // =====================================
-        // Rota não encontrada
-        // =====================================
+
+        // ==================================
+        // ENDEREÇO NÃO ENCONTRADO
+        // ==================================
 
         res.writeHead(404, {
             'Content-Type': 'text/plain; charset=utf-8'
         })
 
-        res.end('Página não encontrada')
+        return res.end('Página não encontrada')
+
 
     } catch (erro) {
+
+        // Mostra o erro completo nos logs da Vercel.
 
         console.error('Erro no servidor:', erro)
 
         if (!res.headersSent) {
-            res.writeHead(500, {
-                'Content-Type': 'application/json; charset=utf-8'
+
+            return responderJSON(res, 500, {
+                erro: 'Erro interno do servidor'
             })
+
         }
 
-        res.end(JSON.stringify({
-            erro: 'Erro interno do servidor'
-        }))
+        return res.end()
+
     }
+
+}
+
+
+// ==========================================
+// 5. EXPORTAR O SERVIDOR PARA A VERCEL
+// ==========================================
+
+module.exports = gerenciarRequisicao
+
+
+// ==========================================
+// 6. INICIAR SERVIDOR LOCALMENTE
+// ==========================================
+
+// Esse trecho só é executado quando usamos:
+// npm start
+
+if (require.main === module) {
+
+    const http = require('http')
+
+    const porta = process.env.PORT || 3000
+
+    const servidor = http.createServer(gerenciarRequisicao)
+
+    servidor.listen(porta, () => {
+
+        console.log(`Servidor iniciado em http://localhost:${porta}`)
+
+    })
+
 }
