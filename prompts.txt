@@ -1,0 +1,416 @@
+https://chatgpt.com/share/6b08b2ee-c544-83e9-864c-626704a5503d  -delete_edit
+
+
+
+resolução do erro 500
+
+opaa, to tentando subir um site pela vercel, soq o site simplesmente nao funciona, ele da o seguinte log quando eu faço o deploy"18:42:25.455 Running build in Washington, D.C., USA (East) – iad1\
+18:42:25.456 Build machine configuration: 2 cores, 8 GB\
+18:42:25.497 Cloning github.com/GermanoJota/loja-do-seu-ze (Branch: main, Commit: e27f5d0)\
+18:42:25.498 Skipping build cache, deployment was triggered without cache.\
+18:42:25.793 Cloning completed: 296.000ms\
+18:42:26.943 Running "vercel build"\
+18:42:26.952 Vercel CLI 66.6.0\
+18:42:27.045 WARNING! Due to \`builds\` existing in your configuration file, the Build and Development Settings defined in your Project Settings will not apply. Learn More: [https://vercel.link/unused-build-settings](https://vercel.link/unused-build-settings)\
+18:42:27.584 Installing dependencies...\
+18:42:28.279 npm warn Unknown env config "cache-dir". This will stop working in the next major version of npm. See \`npm help npmrc\` for supported config options.\
+18:42:32.450 \
+18:42:32.450 added 3 packages in 5s\
+18:42:32.450 \
+18:42:32.450 1 package is looking for funding\
+18:42:32.450   run \`npm fund\` for details\
+18:42:32.451 npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:\
+18:42:32.451 npm warn install-scripts   [node@26.11.1](mailto:node@26.11.1) (preinstall: node installArchSpecificPackage)\
+18:42:32.451 npm warn install-scripts\
+18:42:32.452 npm warn install-scripts Run \`npm install-scripts ls\` to review, or \`npm install-scripts approve \<pkg>\` to allow.\
+18:42:32.592 Build Completed in /vercel/output [5s]\
+18:42:32.620 Deploying outputs...\
+18:42:34.875 Deployment completed\
+18:42:34.879 Creating build cache...\
+18:42:38.113 Created build cache: 3s\
+18:42:38.113 Uploading build cache [47.68 MB]\
+18:42:38.693 Build cache uploaded: 580.000ms"
+
+e o repositorio dele é o "[https://github.com/GermanoJota/loja-do-seu-ze](https://github.com/GermanoJota/loja-do-seu-ze)"
+
+
+Olhando novamente o código atual do seu GitHub, encontrei o problema principal: **seu&#x20;**`server.js`**&#x20;não está exportando a função que a Vercel precisa executar.**
+
+Existem três problemas concretos:
+
+### **1. Falta exportar o servidor**
+
+No seu `server.js`, você declara:
+
+```
+async function gerenciarRequisicao(req, res) {
+    // ...
+}
+```
+
+Mas o arquivo termina sem:
+
+```
+module.exports = gerenciarRequisicao
+```
+
+A Vercel utiliza essa exportação para identificar o manipulador das requisições.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub+1
+
+
+
+### **2. Existem variáveis e funções não declaradas**
+
+Dentro de `gerenciarRequisicao`, você utiliza:
+
+```
+executarQueryNeon()
+responderJSON()
+lerCorpo()
+arquivos
+path
+fs
+```
+
+Mas nenhuma delas está declarada ou importada no `server.js` publicado. Isso provoca erros do tipo `ReferenceError` quando essas partes do código são executadas.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub+1
+
+
+
+### **3. Possível erro na conexão com o Neon**
+
+Seu `script_db_quantum.js` contém:
+
+```
+const DATABASE_URL = process.env.DATABASE_URL
+const host = new URL(DATABASE_URL).host
+```
+
+Se a variável `DATABASE_URL` não estiver configurada, o carregamento desse módulo também vai gerar uma exceção.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://github.com\&sz=32)
+
+GitHub
+
+
+
+**Resumindo:** o problema não está na compilação. Está na configuração e execução do servidor.
+
+Eu começaria corrigindo os itens 1 e 2, que já são problemas verificáveis no repositório. Depois verificaria a variável do Neon.
+
+Para descobrir a mensagem exata do erro, entre em:
+
+**Vercel → Project → Logs → Runtime Logs**
+
+Ali aparecerá a exceção que está provocando o HTTP 500.
+
+Não adianta ficar alterando configurações de build enquanto esses problemas no código do servidor continuarem presentes.
+
+adicione o editar e deletar no server
+
+async function gerenciarRequisicao(req, res) {
+    // ADICIONE [0] AQUI:
+    const urlLimpa = req.url.split('?')[0]
+
+    // GET /api/categorias -> lista as categorias
+    if (urlLimpa === '/api/categorias' && req.method === 'GET') {
+        const linhas = await executarQueryNeon('SELECT * FROM categoria ORDER BY id_categoria')
+        if (linhas === null) return responderJSON(res, 500, { erro: 'Falha ao consultar o banco' })
+        return responderJSON(res, 200, linhas)
+    }
+
+    // POST /api/categorias -> cadastra uma categoria nova
+    if (urlLimpa === '/api/categorias' && req.method === 'POST') {
+        let corpo
+        try { corpo = await lerCorpo(req) }
+        catch { return responderJSON(res, 400, { erro: 'JSON inválido' }) }
+
+        const descricao = (corpo.descricao || '').trim()
+        if (!descricao) return responderJSON(res, 400, { erro: 'Informe a descrição' })
+
+        const linhas = await executarQueryNeon(
+            'INSERT INTO categoria (descricao) VALUES ($1) RETURNING *',
+            [descricao]
+        )
+        if (linhas === null) return responderJSON(res, 500, { erro: 'Falha ao inserir no banco' })
+        return responderJSON(res, 201, linhas[0])
+    }
+
+    // PUT /api/categorias/:id -> atualiza uma categoria
+    if (urlLimpa.startsWith('/api/categorias/') && req.method === 'PUT') {
+        const id = urlLimpa.split('/')[3]
+
+        let corpo
+        try { corpo = await lerCorpo(req) }
+        catch { return responderJSON(res, 400, { erro: 'JSON inválido' }) }
+
+        const descricao = (corpo.descricao || '').trim()
+        if (!descricao) {
+            return responderJSON(res, 400, { erro: 'Informe a descrição' })
+        }
+
+        const linhas = await executarQueryNeon(
+            'UPDATE categoria SET descricao = $1 WHERE id_categoria = $2 RETURNING *',
+            [descricao, id]
+        )
+
+        if (linhas === null) {
+            return responderJSON(res, 500, { erro: 'Falha ao atualizar no banco' })
+        }
+
+        if (linhas.length === 0) {
+            return responderJSON(res, 404, { erro: 'Categoria não encontrada' })
+        }
+
+        return responderJSON(res, 200, linhas[0])
+    }
+
+    // DELETE /api/categorias/:id -> exclui uma categoria
+    if (urlLimpa.startsWith('/api/categorias/') && req.method === 'DELETE') {
+        const id = urlLimpa.split('/')[3]
+
+        const linhas = await executarQueryNeon(
+            'DELETE FROM categoria WHERE id_categoria = $1 RETURNING *',
+            [id]
+        )
+
+        if (linhas === null) {
+            return responderJSON(res, 500, { erro: 'Falha ao excluir do banco' })
+        }
+
+        if (linhas.length === 0) {
+            return responderJSON(res, 404, { erro: 'Categoria não encontrada' })
+        }
+
+        return responderJSON(res, 200, { mensagem: 'Categoria excluída com sucesso' })
+    }
+
+    // Arquivos da página
+    const rota = arquivos[urlLimpa]
+    if (rota) {
+        const caminhoArquivo = path.join(process.cwd(), rota.arquivo)
+        if (fs.existsSync(caminhoArquivo)) {
+            const conteudo = fs.readFileSync(caminhoArquivo)
+            res.writeHead(200, { 'Content-Type': rota.tipo })
+            return res.end(conteudo)
+        }
+    }
+
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+    res.end('Página não encontrada')
+}
+
+Seu código já está com GET e POST. Vou deixar o servidor completo com as quatro operações de CRUD: **listar, cadastrar, editar e deletar**, incluindo validação do ID e tratamento de erros.
+
+Substitua sua função `gerenciarRequisicao` por esta:
+
+```
+
+async function gerenciarRequisicao(req, res) {
+
+    const urlLimpa = req.url.split('?')[0]
+
+    // GET /api/categorias
+    // Lista todas as categorias
+    if (urlLimpa === '/api/categorias' && req.method === 'GET') {
+
+        const linhas = await executarQueryNeon(
+            'SELECT * FROM categoria ORDER BY id_categoria'
+        )
+
+        if (linhas === null) {
+            return responderJSON(res, 500, {
+                erro: 'Falha ao consultar o banco'
+            })
+        }
+
+        return responderJSON(res, 200, linhas)
+    }
+
+    // POST /api/categorias
+    // Cadastra uma nova categoria
+    if (urlLimpa === '/api/categorias' && req.method === 'POST') {
+
+        let corpo
+
+        try {
+            corpo = await lerCorpo(req)
+        } catch {
+            return responderJSON(res, 400, {
+                erro: 'JSON inválido'
+            })
+        }
+
+        const descricao = typeof corpo.descricao === 'string'
+            ? corpo.descricao.trim()
+            : ''
+
+        if (!descricao) {
+            return responderJSON(res, 400, {
+                erro: 'Informe a descrição'
+            })
+        }
+
+        const linhas = await executarQueryNeon(
+            'INSERT INTO categoria (descricao) VALUES ($1) RETURNING *',
+            [descricao]
+        )
+
+        if (linhas === null) {
+            return responderJSON(res, 500, {
+                erro: 'Falha ao inserir no banco'
+            })
+        }
+
+        return responderJSON(res, 201, linhas[0])
+    }
+
+    // Identifica rotas com ID:
+    // /api/categorias/1
+    const rotaCategoria = urlLimpa.match(
+        /^\/api\/categorias\/([^/]+)$/
+    )
+
+    if (rotaCategoria) {
+
+        const id = Number(rotaCategoria[1])
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return responderJSON(res, 400, {
+                erro: 'ID inválido'
+            })
+        }
+
+        // PUT /api/categorias/:id
+        // Edita uma categoria existente
+        if (req.method === 'PUT') {
+
+            let corpo
+
+            try {
+                corpo = await lerCorpo(req)
+            } catch {
+                return responderJSON(res, 400, {
+                    erro: 'JSON inválido'
+                })
+            }
+
+            const descricao = typeof corpo.descricao === 'string'
+                ? corpo.descricao.trim()
+                : ''
+
+            if (!descricao) {
+                return responderJSON(res, 400, {
+                    erro: 'Informe a descrição'
+                })
+            }
+
+            const linhas = await executarQueryNeon(
+                'UPDATE categoria SET descricao = $1 WHERE id_categoria = $2 RETURNING *',
+                [descricao, id]
+            )
+
+            if (linhas === null) {
+                return responderJSON(res, 500, {
+                    erro: 'Falha ao atualizar no banco'
+                })
+            }
+
+            if (linhas.length === 0) {
+                return responderJSON(res, 404, {
+                    erro: 'Categoria não encontrada'
+                })
+            }
+
+            return responderJSON(res, 200, linhas[0])
+        }
+
+        // DELETE /api/categorias/:id
+        // Exclui uma categoria existente
+        if (req.method === 'DELETE') {
+
+            const linhas = await executarQueryNeon(
+                'DELETE FROM categoria WHERE id_categoria = $1 RETURNING *',
+                [id]
+            )
+
+            if (linhas === null) {
+                return responderJSON(res, 500, {
+                    erro: 'Falha ao excluir do banco'
+                })
+            }
+
+            if (linhas.length === 0) {
+                return responderJSON(res, 404, {
+                    erro: 'Categoria não encontrada'
+                })
+            }
+
+            return responderJSON(res, 200, {
+                mensagem: 'Categoria excluída com sucesso',
+                categoria: linhas[0]
+            })
+        }
+    }
+
+    // Arquivos da página
+    if (req.method === 'GET') {
+
+        const rota = arquivos[urlLimpa]
+
+        if (rota) {
+
+            const caminhoArquivo = path.join(
+                process.cwd(),
+                rota.arquivo
+            )
+
+            if (fs.existsSync(caminhoArquivo)) {
+
+                const conteudo = fs.readFileSync(caminhoArquivo)
+
+                res.writeHead(200, {
+                    'Content-Type': rota.tipo
+                })
+
+                return res.end(conteudo)
+            }
+        }
+    }
+
+    // Rota não encontrada
+    res.writeHead(404, {
+        'Content-Type': 'text/plain; charset=utf-8'
+    })
+
+    res.end('Página não encontrada')
+}
+
+```
+
+## **Como funcionam as rotas**
+
+| Método | Rota                | Função       |
+| ------ | ------------------- | ------------ |
+| GET    | `/api/categorias`   | Listar       |
+| POST   | `/api/categorias`   | Cadastrar    |
+| PUT    | `/api/categorias/1` | Editar ID 1  |
+| DELETE | `/api/categorias/1` | Excluir ID 1 |
+
+## **Importante para a Vercel**
+
+No final do seu `server.js`, confira se você está exportando a função:
+
+```
+module.exports = gerenciarRequisicao
+```
+
+E lembre-se de que `executarQueryNeon`, `responderJSON`, `lerCorpo`, `arquivos`, `fs` e `path` precisam estar declarados ou importados.
+
+**Observação:** o `DELETE` pode falhar caso existam registros em outras tabelas relacionados à categoria por chave estrangeira. Nesse caso, será necessário tratar o relacionamento no banco de dados.
