@@ -112,6 +112,57 @@ module.exports = async (req, res) => {
             return responderJSON(res, 201, linhas[0])
         }
 
+        
+    // PUT /api/categorias/:id -> atualiza uma categoria
+    if (urlLimpa.startsWith('/api/categorias/') && req.method === 'PUT') {
+        const id = urlLimpa.split('/')[3]
+
+        let corpo
+        try { corpo = await lerCorpo(req) }
+        catch { return responderJSON(res, 400, { erro: 'JSON inválido' }) }
+
+        const descricao = (corpo.descricao || '').trim()
+        if (!descricao) {
+            return responderJSON(res, 400, { erro: 'Informe a descrição' })
+        }
+
+        const linhas = await executarQueryNeon(
+            'UPDATE categoria SET descricao = $1 WHERE id_categoria = $2 RETURNING *',
+            [descricao, id]
+        )
+
+        if (linhas === null) {
+            return responderJSON(res, 500, { erro: 'Falha ao atualizar no banco' })
+        }
+
+        if (linhas.length === 0) {
+            return responderJSON(res, 404, { erro: 'Categoria não encontrada' })
+        }
+
+        return responderJSON(res, 200, linhas[0])
+    }
+
+    // DELETE /api/categorias/:id -> exclui uma categoria
+    if (urlLimpa.startsWith('/api/categorias/') && req.method === 'DELETE') {
+        const id = urlLimpa.split('/')[3]
+
+        const linhas = await executarQueryNeon(
+            'DELETE FROM categoria WHERE id_categoria = $1 RETURNING *',
+            [id]
+        )
+
+        if (linhas === null) {
+            return responderJSON(res, 500, { erro: 'Falha ao excluir do banco' })
+        }
+
+        if (linhas.length === 0) {
+            return responderJSON(res, 404, { erro: 'Categoria não encontrada' })
+        }
+
+        return responderJSON(res, 200, { mensagem: 'Categoria excluída com sucesso' })
+    }
+
+        
         // Arquivos estáticos
         const rota = arquivos[pathname]
 
