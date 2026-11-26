@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Loja do ze</title>
+</head>
+<body>
+    <div class="pagina">
+        <div class="card">
+
+            <header class="card-cabecalho">
+                <h1>Loja do zé</h1>
+                <p class="card-subtitulo">gerencie os produtos Cadastrados</p>
+            </header>
+            <div class="card-corpo">
+
+                <section class="secao-form">
+                    <th>Produtos</th>
+                    <form id="form-produtos" class="form-categoria">
+                        <input type="text" id="descricao-produtos" placeholder='Ex: "brinquedos"'>
+                        <div class="ButtonDiv">
+                            <button id="btn-cadastrar-produtos" type="submit" class="btn btn-cadastrar">Cadastrar</button>
+                            <button id="btnLimpar-produtos" type="reset" class="btn btn-limpar">Limpar</button>
+                        </div>
+                    </form>
+                    <p id="mensagem-produtos"></p>
+
+                </section>
+
+            
+
+                <section class="secao-lista">
+                    <h2>Categorias</h2>
+                    <ul id="lista-produtos"></ul>
+                </section>
+            </div>
+        </div>
+    </div>
+<!--- para inicar o projeto pelo npm start-->
+<script src="app-produtos.js"></script>
+    
+</body>
+</html>
