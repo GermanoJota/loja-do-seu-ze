@@ -13,18 +13,22 @@ const { executarQueryNeon } = require('./script_db_quantum')
 // Exemplo: quando alguém acessar "/", envia index.html.
 
 const arquivos = {
+
     '/': {
         nome: 'index.html',
         tipo: 'text/html'
     },
-
-    '/index.html': {
-        nome: 'index.html',
+    '/produtos.html': {
+        nome: 'produtos.html',
         tipo: 'text/html'
     },
 
     '/app.js': {
         nome: 'app.js',
+        tipo: 'text/javascript'
+    },
+    '/app-produtos.js': {
+        nome: 'app-produtos.js',
         tipo: 'text/javascript'
     },
 
@@ -33,6 +37,7 @@ const arquivos = {
         tipo: 'text/css'
     }
 }
+
 
 
 // ==========================================
@@ -125,6 +130,30 @@ async function gerenciarRequisicao(req, res) {
         console.log('Método:', metodo)
         console.log('Caminho:', caminho)
 
+
+        if (caminho === '/api/produto' && metodo === 'GET') {
+
+            // Busca todas as produtos no banco.
+
+            const produtos = await executarQueryNeon(
+                'SELECT * FROM produto ORDER BY id_produto'
+            )
+
+            // Verifica se aconteceu algum erro.
+
+            if (produtos === null) {
+
+                return responderJSON(res, 500, {
+                    erro: 'Erro ao consultar as produtos'
+                })
+
+            }
+
+            // Devolve as produtos para o navegador.
+
+            return responderJSON(res, 200, produto)
+
+        }
 
         // ==================================
         // GET - LISTAR CATEGORIAS
@@ -338,6 +367,8 @@ async function gerenciarRequisicao(req, res) {
             return responderJSON(res, 405, {
                 erro: 'Método não permitido'
             })
+
+            
 
         }
 

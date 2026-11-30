@@ -111,7 +111,7 @@ function mostrarMensagem(texto, tipo = 'sucesso') {
 // 5. BUSCAR CATEGORIAS NO SERVIDOR
 // ==========================================
 
-async function carregarProdutos() {
+async function carregarProduto() {
 
     try {
 
@@ -135,12 +135,12 @@ async function carregarProdutos() {
 
         console.error(erro)
 
-        categorias = []
+        produtos = []
 
         renderizarLista()
 
         mostrarMensagem(
-            `Erro ao carregar categorias: ${erro.message}`,
+            `Erro ao carregar produtos: ${erro.message}`,
             'erro'
         )
 
@@ -162,7 +162,7 @@ function renderizarLista() {
 
     // Se não existem categorias, mostramos uma mensagem.
 
-    if (categorias.length === 0) {
+    if (produto.length === 0) {
 
         const item = document.createElement('li')
 
@@ -185,13 +185,13 @@ function renderizarLista() {
 
         // Verifica se a categoria atual está sendo editada.
 
-        if (String(categoria.id_categoria) === String(itemEmEdicao)) {
+        if (String(produto.id_produto) === String(itemEmEdicao)) {
 
-            item = criarItemEdicao(categoria)
+            item = criarItemEdicao(produto)
 
         } else {
 
-            item = criarItemVisualizacao(categoria)
+            item = criarItemVisualizacao(cateprodutogoria)
 
         }
 
@@ -208,7 +208,7 @@ function renderizarLista() {
 // 7. CRIAR ITEM NORMAL DA LISTA
 // ==========================================
 
-function criarItemVisualizacao(categoria) {
+function criarItemVisualizacao(produto) {
 
     // Cria o elemento que representa uma categoria.
 
@@ -224,7 +224,7 @@ function criarItemVisualizacao(categoria) {
     info.className = 'categoria-info'
 
     info.textContent =
-        `#${categoria.id_categoria} - ${categoria.descricao}`
+        `#${produto.id_produto} - ${produto.descricao}`
 
 
     // ==================================
@@ -243,9 +243,9 @@ function criarItemVisualizacao(categoria) {
 
     btnEditar.addEventListener('click', function () {
 
-        itemEmEdicao = categoria.id_categoria
+        itemEmEdicao = produto.id_produto
 
-        renderizarLista()
+        renderizarListaProduto()
 
     })
 
@@ -264,7 +264,7 @@ function criarItemVisualizacao(categoria) {
 
     btnExcluir.addEventListener('click', function () {
 
-        excluirCategoria(categoria)
+        excluirProduto(produto)
 
     })
 
@@ -347,7 +347,7 @@ formulario.addEventListener('submit', async function (evento) {
 
         // Atualiza a lista.
 
-        await carregarProdutos()
+        await carregarProduto()
 
 
         mostrarMensagem(
@@ -369,7 +369,7 @@ formulario.addEventListener('submit', async function (evento) {
 // 9. CRIAR ITEM EM MODO DE EDIÇÃO
 // ==========================================
 
-function criarItemEdicao(categoria) {
+function criarItemEdicao(produto) {
 
     const item = document.createElement('li')
 
@@ -383,7 +383,7 @@ function criarItemEdicao(categoria) {
 
     input.type = 'text'
 
-    input.value = categoria.descricao
+    input.value = produto.descricao
 
     input.className = 'input-edicao'
 
@@ -402,7 +402,7 @@ function criarItemEdicao(categoria) {
 
     btnSalvar.addEventListener('click', function () {
 
-        salvarEdicao(categoria, input.value)
+        salvarEdicao(produto, input.value)
 
     })
 
@@ -454,7 +454,7 @@ function criarItemEdicao(categoria) {
 // 10. SALVAR A EDIÇÃO
 // ==========================================
 
-async function salvarEdicao(categoria, novaDescricao) {
+async function salvarEdicao(produto, novaDescricao) {
 
     const descricaoProdutos = novaDescricao.trim()
 
@@ -500,7 +500,7 @@ async function salvarEdicao(categoria, novaDescricao) {
 
         // Atualiza a lista com os novos dados.
 
-        await carregarProdutos()
+        await carregarProduto()
 
 
         mostrarMensagem(
@@ -522,12 +522,12 @@ async function salvarEdicao(categoria, novaDescricao) {
 // 11. EXCLUIR UMA CATEGORIA
 // ==========================================
 
-async function excluirCategoria(categoria) {
+async function excluirProduto(produto) {
 
     // Pergunta se o usuário realmente deseja excluir.
 
     const confirmar = confirm(
-        `Deseja excluir a categoria "${categoria.descricao}"?`
+        `Deseja excluir o produto "${produto.descricao}"?`
     )
 
 
@@ -541,7 +541,7 @@ async function excluirCategoria(categoria) {
         // DELETE solicita a exclusão pelo ID.
 
         await requisicaoAPI(
-            `/api/categorias/${categoria.id_categoria}`,
+            `/api/produto/${produtos.id_produto}`,
             {
 
                 method: 'DELETE'
@@ -552,10 +552,10 @@ async function excluirCategoria(categoria) {
 
         // Atualiza a lista depois da exclusão.
 
-        await carregarCategorias()
+        await carregarProduto()
 
 
-        mostrarMensagem('Categoria excluída com sucesso!')
+        mostrarMensagem('produto excluído com sucesso!')
 
     } catch (erro) {
 
@@ -575,4 +575,4 @@ async function excluirCategoria(categoria) {
 // Quando o arquivo é carregado pelo navegador,
 // buscamos as categorias automaticamente.
 
-carregarCategorias()
+carregarProduto()
