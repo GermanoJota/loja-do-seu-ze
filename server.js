@@ -108,6 +108,41 @@ async function lerCorpo(req) {
     })
 }
 
+function validarDadosProduto(corpo) {
+    const nome = typeof corpo.nome === 'string' ? corpo.nome.trim() : ''
+    const descricao = typeof corpo.descricao === 'string' ? corpo.descricao.trim() : ''
+    const precoTexto = typeof corpo.preco === 'number' || typeof corpo.preco === 'string'
+        ? String(corpo.preco).trim().replace(',', '.')
+        : ''
+    const validade = typeof corpo.validade === 'string' ? corpo.validade.trim() : ''
+    const preco = Number(precoTexto)
+
+    if (!nome || !descricao || !precoTexto || !validade) {
+        return { erro: 'Informe nome, descrição, preço e validade do produto' }
+    }
+
+    if (nome.length > 30 || descricao.length > 200) {
+        return { erro: 'O nome aceita até 30 caracteres e a descrição até 200' }
+    }
+
+    if (!/^\d+(\.\d{1,2})?$/.test(precoTexto) || !Number.isFinite(preco) || preco < 0 || preco > 99.99) {
+        return { erro: 'Informe um preço entre 0,00 e 99,99 com no máximo duas casas decimais' }
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(validade)) {
+        return { erro: 'Informe uma data de validade válida' }
+    }
+
+    const dataValidade = new Date(`${validade}T00:00:00Z`)
+    if (Number.isNaN(dataValidade.getTime()) || dataValidade.toISOString().slice(0, 10) !== validade) {
+        return { erro: 'Informe uma data de validade válida' }
+    }
+
+    return {
+        valores: [nome, descricao, preco.toFixed(2), validade]
+    }
+}
+
 
 // ==========================================
 // 4. FUNÇÃO PRINCIPAL DO SERVIDOR
@@ -153,17 +188,14 @@ async function gerenciarRequisicao(req, res) {
                 return responderJSON(res, 400, { erro: 'Dados enviados inválidos' })
             }
 
-            const descricao = typeof corpo.descricao === 'string'
-                ? corpo.descricao.trim()
-                : ''
-
-            if (!descricao) {
-                return responderJSON(res, 400, { erro: 'Informe a descrição do produto' })
+            const dadosProduto = validarDadosProduto(corpo)
+            if (dadosProduto.erro) {
+                return responderJSON(res, 400, { erro: dadosProduto.erro })
             }
 
             const resultado = await executarQueryNeon(
-                'INSERT INTO produto (descricao) VALUES ($1) RETURNING *',
-                [descricao]
+                'INSERT INTO produto (nome, descricao, preco, validade) VALUES ($1, $2, $3, $4) RETURNING *',
+                dadosProduto.valores
             )
 
             if (resultado === null) {
@@ -191,17 +223,14 @@ async function gerenciarRequisicao(req, res) {
                     return responderJSON(res, 400, { erro: 'Dados enviados inválidos' })
                 }
 
-                const descricao = typeof corpo.descricao === 'string'
-                    ? corpo.descricao.trim()
-                    : ''
-
-                if (!descricao) {
-                    return responderJSON(res, 400, { erro: 'Informe a descrição do produto' })
+                const dadosProduto = validarDadosProduto(corpo)
+                if (dadosProduto.erro) {
+                    return responderJSON(res, 400, { erro: dadosProduto.erro })
                 }
 
                 const resultado = await executarQueryNeon(
-                    'UPDATE produto SET descricao = $1 WHERE id_produto = $2 RETURNING *',
-                    [descricao, id]
+                    'UPDATE produto SET nome = $1, descricao = $2, preco = $3, validade = $4 WHERE id_produto = $5 RETURNING *',
+                    [...dadosProduto.valores, id]
                 )
 
                 if (resultado === null) {

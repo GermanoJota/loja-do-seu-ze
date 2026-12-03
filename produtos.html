@@ -22,9 +22,21 @@
             <div class="card-corpo">
                 <section class="secao-form" aria-labelledby="titulo-form-produtos">
                     <h2 id="titulo-form-produtos">Cadastrar produto</h2>
-                    <form id="form-produtos" class="form-categoria">
-                        <label class="sr-only" for="descricao-produtos">Descrição do produto</label>
-                        <input type="text" id="descricao-produtos" name="descricao" placeholder="Ex.: Brinquedos" autocomplete="off" required>
+                    <form id="form-produtos" class="form-categoria form-produto">
+                        <div class="produto-campos">
+                            <label for="nome-produto">Nome
+                                <input type="text" id="nome-produto" name="nome" maxlength="30" placeholder="Ex.: Bola de futebol" autocomplete="off" required>
+                            </label>
+                            <label for="descricao-produto">Descrição
+                                <input type="text" id="descricao-produto" name="descricao" maxlength="200" placeholder="Detalhes do produto" autocomplete="off" required>
+                            </label>
+                            <label for="preco-produto">Preço (R$)
+                                <input type="number" id="preco-produto" name="preco" min="0" max="99.99" step="0.01" placeholder="0,00" inputmode="decimal" required>
+                            </label>
+                            <label for="validade-produto">Validade
+                                <input type="date" id="validade-produto" name="validade" required>
+                            </label>
+                        </div>
                         <div class="ButtonDiv">
                             <button id="btn-cadastrar-produtos" type="submit" class="btn btn-cadastrar">Cadastrar</button>
                             <button id="btnLimpar-produtos" type="reset" class="btn btn-limpar">Limpar</button>
