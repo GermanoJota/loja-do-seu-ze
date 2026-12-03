@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Cadastro e gerenciamento dos produtos da loja.">
+    <link rel="stylesheet" href="style.css">
+    <title>Produtos | Loja do Zé</title>
+</head>
+<body>
+    <main class="pagina">
+        <div class="card">
+            <header class="card-cabecalho">
+                <h1>Loja do Zé</h1>
+                <p class="card-subtitulo">Gerencie os produtos cadastrados</p>
+                <nav class="navegacao" aria-label="Seções da loja">
+                    <a href="/">Categorias</a>
+                    <a href="/produtos.html" aria-current="page">Produtos</a>
+                </nav>
+            </header>
+
+            <div class="card-corpo">
+                <section class="secao-form" aria-labelledby="titulo-form-produtos">
+                    <h2 id="titulo-form-produtos">Cadastrar produto</h2>
+                    <form id="form-produtos" class="form-categoria">
+                        <label class="sr-only" for="descricao-produtos">Descrição do produto</label>
+                        <input type="text" id="descricao-produtos" name="descricao" placeholder="Ex.: Brinquedos" autocomplete="off" required>
+                        <div class="ButtonDiv">
+                            <button id="btn-cadastrar-produtos" type="submit" class="btn btn-cadastrar">Cadastrar</button>
+                            <button id="btnLimpar-produtos" type="reset" class="btn btn-limpar">Limpar</button>
+                        </div>
+                    </form>
+                    <p id="mensagem-produtos" class="mensagem" role="status" aria-live="polite"></p>
+                </section>
+
+                <section class="secao-lista" aria-labelledby="titulo-lista-produtos">
+                    <h2 id="titulo-lista-produtos">Produtos</h2>
+                    <ul id="lista-produtos" class="lista-categorias" aria-live="polite"></ul>
+                </section>
+            </div>
+        </div>
+    </main>
+    <script src="app-produtos.js" defer></script>
+</body>
+</html>

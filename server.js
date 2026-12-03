@@ -13,18 +13,22 @@ const { executarQueryNeon } = require('./script_db_quantum')
 // Exemplo: quando alguém acessar "/", envia index.html.
 
 const arquivos = {
+
     '/': {
         nome: 'index.html',
         tipo: 'text/html'
     },
-
-    '/index.html': {
-        nome: 'index.html',
+    '/produtos.html': {
+        nome: 'produtos.html',
         tipo: 'text/html'
     },
 
     '/app.js': {
         nome: 'app.js',
+        tipo: 'text/javascript'
+    },
+    '/app-produtos.js': {
+        nome: 'app-produtos.js',
         tipo: 'text/javascript'
     },
 
@@ -33,6 +37,7 @@ const arquivos = {
         tipo: 'text/css'
     }
 }
+
 
 
 // ==========================================
@@ -125,6 +130,110 @@ async function gerenciarRequisicao(req, res) {
         console.log('Método:', metodo)
         console.log('Caminho:', caminho)
 
+
+        // CRUD de produtos
+        if (caminho === '/api/produtos' && metodo === 'GET') {
+            const produtos = await executarQueryNeon(
+                'SELECT * FROM produto ORDER BY id_produto'
+            )
+
+            if (produtos === null) {
+                return responderJSON(res, 500, { erro: 'Erro ao consultar os produtos' })
+            }
+
+            return responderJSON(res, 200, produtos)
+        }
+
+        if (caminho === '/api/produtos' && metodo === 'POST') {
+            let corpo
+
+            try {
+                corpo = await lerCorpo(req)
+            } catch {
+                return responderJSON(res, 400, { erro: 'Dados enviados inválidos' })
+            }
+
+            const descricao = typeof corpo.descricao === 'string'
+                ? corpo.descricao.trim()
+                : ''
+
+            if (!descricao) {
+                return responderJSON(res, 400, { erro: 'Informe a descrição do produto' })
+            }
+
+            const resultado = await executarQueryNeon(
+                'INSERT INTO produto (descricao) VALUES ($1) RETURNING *',
+                [descricao]
+            )
+
+            if (resultado === null) {
+                return responderJSON(res, 500, { erro: 'Erro ao cadastrar produto' })
+            }
+
+            return responderJSON(res, 201, resultado[0])
+        }
+
+        const rotaProdutoComId = caminho.match(/^\/api\/produtos\/([^/]+)$/)
+
+        if (rotaProdutoComId) {
+            const id = Number(rotaProdutoComId[1])
+
+            if (!Number.isSafeInteger(id) || id <= 0) {
+                return responderJSON(res, 400, { erro: 'ID inválido' })
+            }
+
+            if (metodo === 'PUT') {
+                let corpo
+
+                try {
+                    corpo = await lerCorpo(req)
+                } catch {
+                    return responderJSON(res, 400, { erro: 'Dados enviados inválidos' })
+                }
+
+                const descricao = typeof corpo.descricao === 'string'
+                    ? corpo.descricao.trim()
+                    : ''
+
+                if (!descricao) {
+                    return responderJSON(res, 400, { erro: 'Informe a descrição do produto' })
+                }
+
+                const resultado = await executarQueryNeon(
+                    'UPDATE produto SET descricao = $1 WHERE id_produto = $2 RETURNING *',
+                    [descricao, id]
+                )
+
+                if (resultado === null) {
+                    return responderJSON(res, 500, { erro: 'Erro ao editar produto' })
+                }
+
+                if (resultado.length === 0) {
+                    return responderJSON(res, 404, { erro: 'Produto não encontrado' })
+                }
+
+                return responderJSON(res, 200, resultado[0])
+            }
+
+            if (metodo === 'DELETE') {
+                const resultado = await executarQueryNeon(
+                    'DELETE FROM produto WHERE id_produto = $1 RETURNING *',
+                    [id]
+                )
+
+                if (resultado === null) {
+                    return responderJSON(res, 500, { erro: 'Erro ao excluir produto' })
+                }
+
+                if (resultado.length === 0) {
+                    return responderJSON(res, 404, { erro: 'Produto não encontrado' })
+                }
+
+                return responderJSON(res, 200, { mensagem: 'Produto excluído com sucesso' })
+            }
+
+            return responderJSON(res, 405, { erro: 'Método não permitido' })
+        }
 
         // ==================================
         // GET - LISTAR CATEGORIAS
@@ -338,6 +447,8 @@ async function gerenciarRequisicao(req, res) {
             return responderJSON(res, 405, {
                 erro: 'Método não permitido'
             })
+
+            
 
         }
 

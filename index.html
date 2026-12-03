@@ -1,46 +1,45 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="style.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Cadastro e gerenciamento das categorias da loja.">
     <link rel="stylesheet" href="style.css">
-    <title>Loja do ze</title>
+    <title>Categorias | Loja do Zé</title>
 </head>
 <body>
-    <div class="pagina">
+    <main class="pagina">
         <div class="card">
-
             <header class="card-cabecalho">
-                <h1>Loja do zé</h1>
-                <p class="card-subtitulo">gerencie a categoria de produtos</p>
+                <h1>Loja do Zé</h1>
+                <p class="card-subtitulo">Gerencie as categorias dos produtos</p>
+                <nav class="navegacao" aria-label="Seções da loja">
+                    <a href="/" aria-current="page">Categorias</a>
+                    <a href="/produtos.html">Produtos</a>
+                </nav>
             </header>
-            <div class="card-corpo">
 
-                <section class="secao-form">
-                    <th>Categoria</th>
+            <div class="card-corpo">
+                <section class="secao-form" aria-labelledby="titulo-form-categoria">
+                    <h2 id="titulo-form-categoria">Cadastrar categoria</h2>
                     <form id="form-categoria" class="form-categoria">
-                        <input type="text" id="descricao" placeholder="Ex: "brinquedos">
+                        <label class="sr-only" for="descricao">Descrição da categoria</label>
+                        <input type="text" id="descricao" name="descricao" placeholder="Ex.: Brinquedos" autocomplete="off" required>
                         <div class="ButtonDiv">
                             <button id="btn-cadastrar" type="submit" class="btn btn-cadastrar">Cadastrar</button>
                             <button id="btnLimpar" type="reset" class="btn btn-limpar">Limpar</button>
                         </div>
                     </form>
-                    <p id="mensagem"></p>
-
+                    <p id="mensagem" class="mensagem" role="status" aria-live="polite"></p>
                 </section>
 
-            
-
-                <section class="secao-lista">
-                    <h2>Categorias</h2>
-                    <ul id="lista-categoria"></ul>
+                <section class="secao-lista" aria-labelledby="titulo-lista-categorias">
+                    <h2 id="titulo-lista-categorias">Categorias</h2>
+                    <ul id="lista-categoria" class="lista-categorias" aria-live="polite"></ul>
                 </section>
             </div>
         </div>
-    </div>
-<!--- para inicar o projeto pelo npm start-->
-<script src="app.js"></script>
-    
+    </main>
+    <script src="app.js" defer></script>
 </body>
 </html>
