@@ -126,8 +126,8 @@ function validarDadosProduto(corpo) {
         return { erro: 'O nome aceita até 30 caracteres e a descrição até 200' }
     }
 
-    if (!/^\d+(\.\d{1,2})?$/.test(precoTexto) || !Number.isFinite(preco) || preco < 0 || preco > 99.99) {
-        return { erro: 'Informe um preço entre 0,00 e 99,99 com no máximo duas casas decimais' }
+    if (!/^\d+(\.\d{1,2})?$/.test(precoTexto) || !Number.isFinite(preco) || preco < 0 || preco > 9999.99) {
+        return { erro: 'Informe um preço entre 0,00 e 9.999,99 com no máximo duas casas decimais' }
     }
 
     if (validade) {

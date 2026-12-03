@@ -60,8 +60,8 @@ function validarProduto(produto) {
     }
 
     const preco = Number(precoTexto)
-    if (!Number.isFinite(preco) || preco < 0 || preco > 99.99) {
-        return 'Informe um preço entre R$ 0,00 e R$ 99,99.'
+    if (!Number.isFinite(preco) || preco < 0 || preco > 9999.99) {
+        return 'Informe um preço entre R$ 0,00 e R$ 9.999,99.'
     }
 
     if (produto.validade) {
@@ -185,7 +185,7 @@ function criarCampoEdicao(rotulo, nome, valor, tipo = 'text') {
     if (nome === 'descricao') input.maxLength = 200
     if (tipo === 'number') {
         input.min = '0'
-        input.max = '99.99'
+        input.max = '9999.99'
         input.step = '0.01'
     }
 
