@@ -114,11 +114,12 @@ function validarDadosProduto(corpo) {
     const precoTexto = typeof corpo.preco === 'number' || typeof corpo.preco === 'string'
         ? String(corpo.preco).trim().replace(',', '.')
         : ''
-    const validade = typeof corpo.validade === 'string' ? corpo.validade.trim() : ''
+    const validadeInformada = typeof corpo.validade === 'string' ? corpo.validade.trim() : ''
+    const validade = validadeInformada || null
     const preco = Number(precoTexto)
 
-    if (!nome || !descricao || !precoTexto || !validade) {
-        return { erro: 'Informe nome, descrição, preço e validade do produto' }
+    if (!nome || !descricao || !precoTexto) {
+        return { erro: 'Informe nome, descrição e preço do produto' }
     }
 
     if (nome.length > 30 || descricao.length > 200) {
@@ -129,13 +130,15 @@ function validarDadosProduto(corpo) {
         return { erro: 'Informe um preço entre 0,00 e 99,99 com no máximo duas casas decimais' }
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(validade)) {
-        return { erro: 'Informe uma data de validade válida' }
-    }
+    if (validade) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(validade)) {
+            return { erro: 'Informe uma data de validade válida' }
+        }
 
-    const dataValidade = new Date(`${validade}T00:00:00Z`)
-    if (Number.isNaN(dataValidade.getTime()) || dataValidade.toISOString().slice(0, 10) !== validade) {
-        return { erro: 'Informe uma data de validade válida' }
+        const dataValidade = new Date(`${validade}T00:00:00Z`)
+        if (Number.isNaN(dataValidade.getTime()) || dataValidade.toISOString().slice(0, 10) !== validade) {
+            return { erro: 'Informe uma data de validade válida' }
+        }
     }
 
     return {

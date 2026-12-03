@@ -46,8 +46,8 @@ function lerDadosFormulario(formulario) {
 }
 
 function validarProduto(produto) {
-    if (!produto.nome || !produto.descricao || !produto.preco || !produto.validade) {
-        return 'Preencha nome, descrição, preço e validade do produto.'
+    if (!produto.nome || !produto.descricao || !produto.preco) {
+        return 'Preencha nome, descrição e preço do produto.'
     }
 
     if (produto.nome.length > 30 || produto.descricao.length > 200) {
@@ -64,13 +64,15 @@ function validarProduto(produto) {
         return 'Informe um preço entre R$ 0,00 e R$ 99,99.'
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(produto.validade)) {
-        return 'Informe uma data de validade válida.'
-    }
+    if (produto.validade) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(produto.validade)) {
+            return 'Informe uma data de validade válida.'
+        }
 
-    const data = new Date(`${produto.validade}T00:00:00Z`)
-    if (Number.isNaN(data.getTime()) || data.toISOString().slice(0, 10) !== produto.validade) {
-        return 'Informe uma data de validade válida.'
+        const data = new Date(`${produto.validade}T00:00:00Z`)
+        if (Number.isNaN(data.getTime()) || data.toISOString().slice(0, 10) !== produto.validade) {
+            return 'Informe uma data de validade válida.'
+        }
     }
 
     produto.preco = preco.toFixed(2)
@@ -177,7 +179,7 @@ function criarCampoEdicao(rotulo, nome, valor, tipo = 'text') {
     input.type = tipo
     input.name = nome
     input.value = valor ?? ''
-    input.required = true
+    input.required = nome !== 'validade'
     input.className = 'input-edicao'
     if (nome === 'nome') input.maxLength = 30
     if (nome === 'descricao') input.maxLength = 200
