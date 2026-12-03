@@ -179,7 +179,7 @@
 
         // Percorre todas as categorias recebidas do servidor.
 
-        for (const categoria of categorias) {
+        for (const [indice, categoria] of categorias.entries()) {
 
             let item
 
@@ -191,7 +191,7 @@
 
             } else {
 
-                item = criarItemVisualizacao(categoria)
+                item = criarItemVisualizacao(categoria, indice)
 
             }
 
@@ -208,7 +208,7 @@
     // 7. CRIAR ITEM NORMAL DA LISTA
     // ==========================================
 
-    function criarItemVisualizacao(categoria) {
+    function criarItemVisualizacao(categoria, numeroExibicao) {
 
         // Cria o elemento que representa uma categoria.
 
@@ -224,7 +224,7 @@
         info.className = 'categoria-info'
 
         info.textContent =
-            `#${categoria.id_categoria} - ${categoria.descricao}`
+            `#${numeroExibicao} - ${categoria.descricao}`
 
 
         // ==================================
