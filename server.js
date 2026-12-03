@@ -131,28 +131,108 @@ async function gerenciarRequisicao(req, res) {
         console.log('Caminho:', caminho)
 
 
-        if (caminho === '/api/produto' && metodo === 'GET') {
-
-            // Busca todas as produtos no banco.
-
+        // CRUD de produtos
+        if (caminho === '/api/produtos' && metodo === 'GET') {
             const produtos = await executarQueryNeon(
                 'SELECT * FROM produto ORDER BY id_produto'
             )
 
-            // Verifica se aconteceu algum erro.
-
             if (produtos === null) {
-
-                return responderJSON(res, 500, {
-                    erro: 'Erro ao consultar as produtos'
-                })
-
+                return responderJSON(res, 500, { erro: 'Erro ao consultar os produtos' })
             }
 
-            // Devolve as produtos para o navegador.
+            return responderJSON(res, 200, produtos)
+        }
 
-            return responderJSON(res, 200, produto)
+        if (caminho === '/api/produtos' && metodo === 'POST') {
+            let corpo
 
+            try {
+                corpo = await lerCorpo(req)
+            } catch {
+                return responderJSON(res, 400, { erro: 'Dados enviados inválidos' })
+            }
+
+            const descricao = typeof corpo.descricao === 'string'
+                ? corpo.descricao.trim()
+                : ''
+
+            if (!descricao) {
+                return responderJSON(res, 400, { erro: 'Informe a descrição do produto' })
+            }
+
+            const resultado = await executarQueryNeon(
+                'INSERT INTO produto (descricao) VALUES ($1) RETURNING *',
+                [descricao]
+            )
+
+            if (resultado === null) {
+                return responderJSON(res, 500, { erro: 'Erro ao cadastrar produto' })
+            }
+
+            return responderJSON(res, 201, resultado[0])
+        }
+
+        const rotaProdutoComId = caminho.match(/^\/api\/produtos\/([^/]+)$/)
+
+        if (rotaProdutoComId) {
+            const id = Number(rotaProdutoComId[1])
+
+            if (!Number.isSafeInteger(id) || id <= 0) {
+                return responderJSON(res, 400, { erro: 'ID inválido' })
+            }
+
+            if (metodo === 'PUT') {
+                let corpo
+
+                try {
+                    corpo = await lerCorpo(req)
+                } catch {
+                    return responderJSON(res, 400, { erro: 'Dados enviados inválidos' })
+                }
+
+                const descricao = typeof corpo.descricao === 'string'
+                    ? corpo.descricao.trim()
+                    : ''
+
+                if (!descricao) {
+                    return responderJSON(res, 400, { erro: 'Informe a descrição do produto' })
+                }
+
+                const resultado = await executarQueryNeon(
+                    'UPDATE produto SET descricao = $1 WHERE id_produto = $2 RETURNING *',
+                    [descricao, id]
+                )
+
+                if (resultado === null) {
+                    return responderJSON(res, 500, { erro: 'Erro ao editar produto' })
+                }
+
+                if (resultado.length === 0) {
+                    return responderJSON(res, 404, { erro: 'Produto não encontrado' })
+                }
+
+                return responderJSON(res, 200, resultado[0])
+            }
+
+            if (metodo === 'DELETE') {
+                const resultado = await executarQueryNeon(
+                    'DELETE FROM produto WHERE id_produto = $1 RETURNING *',
+                    [id]
+                )
+
+                if (resultado === null) {
+                    return responderJSON(res, 500, { erro: 'Erro ao excluir produto' })
+                }
+
+                if (resultado.length === 0) {
+                    return responderJSON(res, 404, { erro: 'Produto não encontrado' })
+                }
+
+                return responderJSON(res, 200, { mensagem: 'Produto excluído com sucesso' })
+            }
+
+            return responderJSON(res, 405, { erro: 'Método não permitido' })
         }
 
         // ==================================

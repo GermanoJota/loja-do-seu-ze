@@ -7,8 +7,10 @@
       "config": {
         "includeFiles": [
           "index.html",
+          "produtos.html",
           "style.css",
-          "app.js"
+          "app.js",
+          "app-produtos.js"
         ]
       }
     }
