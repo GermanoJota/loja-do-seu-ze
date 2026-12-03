@@ -122,15 +122,15 @@ function renderizarLista() {
         return
     }
 
-    for (const produto of produtos) {
+    for (const [indice, produto] of produtos.entries()) {
         const item = String(produto.id_produto) === String(itemEmEdicao)
             ? criarItemEdicao(produto)
-            : criarItemVisualizacao(produto)
+            : criarItemVisualizacao(produto, indice)
         listaProdutos.appendChild(item)
     }
 }
 
-function criarItemVisualizacao(produto) {
+function criarItemVisualizacao(produto, numeroExibicao) {
     const item = document.createElement('li')
     item.className = 'categoria-item produto-item'
 
@@ -138,7 +138,7 @@ function criarItemVisualizacao(produto) {
     info.className = 'categoria-info produto-info'
 
     const nome = document.createElement('strong')
-    nome.textContent = `#${produto.id_produto} · ${produto.nome || 'Produto sem nome'}`
+    nome.textContent = `#${numeroExibicao} · ${produto.nome || 'Produto sem nome'}`
 
     const descricao = document.createElement('span')
     descricao.textContent = produto.descricao || 'Sem descrição'
