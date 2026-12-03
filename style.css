@@ -114,16 +114,6 @@ body{
     white-space: nowrap;
 }
 
-.btn::before{
-    content: "";
-    display: inline-block;
-    flex: 0 0 10px;
-    width: 10px;
-    height: 18px;
-    border-radius: 0 18px 18px 0;
-    background: transparent;
-}
-
 .btn:hover{
     opacity: 0.85;
 }
@@ -139,10 +129,10 @@ body{
     color: #1452b0;
 }
 
-.btn-cadastrar::before,
-.btn-salvar::before,
-.btn-editar::before{
-    background: #1a8f5f;
+.btn-cadastrar,
+.btn-salvar,
+.btn-editar{
+    box-shadow: 0 0 0 3px rgba(26, 143, 95, 0.16);
 }
 
 .btn-excluir{
@@ -150,10 +140,22 @@ body{
     color: #c92a2a;
 }
 
-.btn-excluir::before,
-.btn-cancelar::before,
-.btn-limpar::before{
-    background: #d03838;
+.btn-excluir,
+.btn-cancelar,
+.btn-limpar{
+    box-shadow: 0 0 0 3px rgba(208, 56, 56, 0.16);
+}
+
+.btn-cadastrar:hover,
+.btn-salvar:hover,
+.btn-editar:hover{
+    box-shadow: 0 0 0 4px rgba(26, 143, 95, 0.22);
+}
+
+.btn-excluir:hover,
+.btn-cancelar:hover,
+.btn-limpar:hover{
+    box-shadow: 0 0 0 4px rgba(208, 56, 56, 0.22);
 }
 
 .lista-categorias{
@@ -207,6 +209,10 @@ body{
     display: flex;
     align-items: center;
     gap: 8px;
+    padding: 8px;
+    border: 1px solid #e7ecf2;
+    border-radius: 999px;
+    background: #f5f7fa;
 }
 
 .lista-categorias,
